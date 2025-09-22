@@ -360,7 +360,6 @@ const buildFins = (params: SurfboardParameters): FinDescriptor[] => {
   const quadRearOffset = Math.max(3.8, params.length * 0.022)
   const primaryOffset = Math.min(halfWidth - 4.5, Math.max(halfWidth * 0.45, 6.2))
   const secondaryOffset = Math.max(primaryOffset * 0.6, 5.1)
-  const rad = THREE.MathUtils.degToRad
 
   const clampFraction = (x: number) => THREE.MathUtils.clamp(x / params.length + 0.5, 0, 1)
   const mountOffset = params.thickness * 0.02
