@@ -3,6 +3,104 @@ import * as THREE from 'three'
 export type TailShape = 'rounded' | 'squash' | 'pin'
 export type FinSetup = 'single' | 'twin' | 'thruster' | 'quad'
 
+export const boardPatternIds = ['fire', 'sunset', 'ocean', 'lightning', 'tropical', 'retro'] as const
+
+export type BoardPattern = (typeof boardPatternIds)[number]
+
+export type PatternColorConfig = Record<string, string>
+
+type PatternColorDefinition = {
+  key: string
+  label: string
+  default: string
+}
+
+type PatternDefinition = {
+  label: string
+  description: string
+  colors: PatternColorDefinition[]
+}
+
+export const boardPatternDefinitions: Record<BoardPattern, PatternDefinition> = {
+  fire: {
+    label: 'Fire',
+    description: 'Red-orange burst with darker rails.',
+    colors: [
+      { key: 'deep', label: 'Deep Ember', default: '#1b0200' },
+      { key: 'ember', label: 'Ember', default: '#7a0d00' },
+      { key: 'glow', label: 'Glow', default: '#e54800' },
+      { key: 'highlight', label: 'Highlight', default: '#ffe066' },
+    ],
+  },
+  sunset: {
+    label: 'Sunset Fade',
+    description: 'Purple-to-gold gradient down the stringer.',
+    colors: [
+      { key: 'night', label: 'Night Sky', default: '#2a1e5c' },
+      { key: 'dusk', label: 'Dusk', default: '#5f2f88' },
+      { key: 'sun', label: 'Sun Glow', default: '#fb7d5b' },
+      { key: 'horizon', label: 'Horizon', default: '#ffd166' },
+    ],
+  },
+  ocean: {
+    label: 'Ocean Swirl',
+    description: 'Aqua blend with subtle wave ripples.',
+    colors: [
+      { key: 'deep', label: 'Deep Water', default: '#0f4c75' },
+      { key: 'mid', label: 'Mid Tide', default: '#00a8cc' },
+      { key: 'foam', label: 'Foam', default: '#a0f0ff' },
+      { key: 'spray', label: 'Spray', default: '#ffffff' },
+    ],
+  },
+  lightning: {
+    label: 'Lightning Strike',
+    description: 'Electric blues laced with branching bolts.',
+    colors: [
+      { key: 'skyLow', label: 'Low Sky', default: '#020617' },
+      { key: 'skyHigh', label: 'High Sky', default: '#0f172a' },
+      { key: 'boltCore', label: 'Bolt Core', default: '#1e3a8a' },
+      { key: 'boltGlow', label: 'Bolt Glow', default: '#bfdbfe' },
+    ],
+  },
+  tropical: {
+    label: 'Tropical Palm',
+    description: 'Sunwashed yellow with teal palm silhouettes.',
+    colors: [
+      { key: 'sand', label: 'Sand', default: '#fcd34d' },
+      { key: 'sunset', label: 'Sunset', default: '#f97316' },
+      { key: 'lagoon', label: 'Lagoon', default: '#14b8a6' },
+      { key: 'palm', label: 'Palm', default: '#0f766e' },
+    ],
+  },
+  retro: {
+    label: 'Retro Lines',
+    description: 'Offset racing stripes in 70s tones.',
+    colors: [
+      { key: 'background', label: 'Background', default: '#fde68a' },
+      { key: 'stripeOne', label: 'Stripe One', default: '#f97316' },
+      { key: 'stripeTwo', label: 'Stripe Two', default: '#dc2626' },
+      { key: 'stripeThree', label: 'Stripe Three', default: '#7c3aed' },
+    ],
+  },
+}
+
+export const getDefaultPatternColors = (pattern: BoardPattern): PatternColorConfig => {
+  const result: PatternColorConfig = {}
+  boardPatternDefinitions[pattern].colors.forEach(({ key, default: defaultColor }) => {
+    result[key] = defaultColor
+  })
+  return result
+}
+
+export const ensurePatternColors = (
+  pattern: BoardPattern,
+  colors?: PatternColorConfig,
+): PatternColorConfig => ({ ...getDefaultPatternColors(pattern), ...(colors ?? {}) })
+
+export type SurfboardAppearance =
+  | { kind: 'solid'; color: string }
+  | { kind: 'pattern'; pattern: BoardPattern; colors: PatternColorConfig }
+
 export type SurfboardParameters = {
   length: number
   maxWidth: number
@@ -11,8 +109,10 @@ export type SurfboardParameters = {
   thickness: number
   rocker: number
   railSharpness: number
+  noseTaperLength: number
   tailShape: TailShape
   finSetup: FinSetup
+  appearance: SurfboardAppearance
 }
 
 export const defaultSurfboardParameters: SurfboardParameters = {
@@ -23,8 +123,10 @@ export const defaultSurfboardParameters: SurfboardParameters = {
   thickness: 6.3,
   rocker: 6,
   railSharpness: 0.5,
+  noseTaperLength: 0.05,
   tailShape: 'rounded',
   finSetup: 'thruster',
+  appearance: { kind: 'solid', color: '#f5e0b8' },
 }
 
 const SEGMENTS_LENGTH = 80
@@ -33,6 +135,11 @@ const SEGMENTS_RADIAL = 40
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
 
 const weight = (value: number, pow: number) => Math.pow(clamp(value, 0, 1), pow)
+
+const edgeTaper = (positionAlongEdge: number, edgeLength: number, strength: number) => {
+  const normalized = clamp((edgeLength - positionAlongEdge) / edgeLength, 0, 1)
+  return 1 - strength * normalized * normalized
+}
 
 const computeWidthAt = (t: number, params: SurfboardParameters) => {
   const centerCurve = Math.sin(Math.PI * t)
@@ -52,8 +159,8 @@ const computeWidthAt = (t: number, params: SurfboardParameters) => {
     width *= 1 - 0.28 * tailZone
   }
 
-  const noseTaper = THREE.MathUtils.smoothstep(t, 0, 0.2)
-  const tailTaper = THREE.MathUtils.smoothstep(1 - t, 0, 0.12)
+  const noseTaper = edgeTaper(t, params.noseTaperLength, 1)
+  const tailTaper = edgeTaper(1 - t, 0.15, 0.45)
   width *= noseTaper * tailTaper
 
   return width
