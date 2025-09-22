@@ -242,11 +242,13 @@ export const sampleBottomHeightAt = (fraction: number, params: SurfboardParamete
 export const createSurfboardGeometry = (params: SurfboardParameters) => {
   const radialSegments = SEGMENTS_RADIAL
   const lengthSegments = SEGMENTS_LENGTH
-  const vertexCount = (radialSegments + 1) * (lengthSegments + 1)
+  const baseVertexCount = (radialSegments + 1) * (lengthSegments + 1)
+  const extraVertices = 2 // nose and tail centers
+  const vertexCount = baseVertexCount + extraVertices
 
   const positions = new Float32Array(vertexCount * 3)
   const uvs = new Float32Array(vertexCount * 2)
-  const indices = new Uint32Array(radialSegments * lengthSegments * 6)
+  const indices = new Uint32Array(radialSegments * lengthSegments * 6 + radialSegments * 6)
 
   let vertexIndex = 0
   let uvIndex = 0
@@ -292,6 +294,58 @@ export const createSurfboardGeometry = (params: SurfboardParameters) => {
       indexOffset += 6
     }
   }
+
+  const noseCenterIndex = baseVertexCount
+  const tailCenterIndex = baseVertexCount + 1
+
+  const accumulateCenter = (ringStart: number) => {
+    const center = new THREE.Vector3()
+    for (let j = 0; j < radialSegments; j += 1) {
+      const offset = (ringStart + j) * 3
+      center.x += positions[offset]
+      center.y += positions[offset + 1]
+      center.z += positions[offset + 2]
+    }
+    center.divideScalar(radialSegments)
+    return center
+  }
+
+  const noseRingStart = 0
+  const tailRingStart = lengthSegments * (radialSegments + 1)
+
+  const noseCenter = accumulateCenter(noseRingStart)
+  positions[noseCenterIndex * 3] = noseCenter.x
+  positions[noseCenterIndex * 3 + 1] = noseCenter.y
+  positions[noseCenterIndex * 3 + 2] = noseCenter.z
+  uvs[noseCenterIndex * 2] = 0
+  uvs[noseCenterIndex * 2 + 1] = 0.5
+
+  const tailCenter = accumulateCenter(tailRingStart)
+  positions[tailCenterIndex * 3] = tailCenter.x
+  positions[tailCenterIndex * 3 + 1] = tailCenter.y
+  positions[tailCenterIndex * 3 + 2] = tailCenter.z
+  uvs[tailCenterIndex * 2] = 1
+  uvs[tailCenterIndex * 2 + 1] = 0.5
+
+  const addCap = (centerIndex: number, ringStart: number, outward: 1 | -1) => {
+    for (let j = 0; j < radialSegments; j += 1) {
+      const current = ringStart + j
+      const next = ringStart + j + 1
+      if (outward === 1) {
+        indices[indexOffset] = centerIndex
+        indices[indexOffset + 1] = current
+        indices[indexOffset + 2] = next
+      } else {
+        indices[indexOffset] = centerIndex
+        indices[indexOffset + 1] = next
+        indices[indexOffset + 2] = current
+      }
+      indexOffset += 3
+    }
+  }
+
+  addCap(noseCenterIndex, noseRingStart, -1)
+  addCap(tailCenterIndex, tailRingStart, 1)
 
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))

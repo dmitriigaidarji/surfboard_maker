@@ -72,6 +72,15 @@ const numericControls: NumericControl[] = [
     formatValue: (value) => formatCentimeters(value),
   },
   {
+    key: 'noseTaperLength',
+    label: 'Nose Taper Length',
+    min: 0.02,
+    max: 1,
+    step: 0.005,
+    description: 'Fraction of board length that eases into the nose.',
+    formatValue: (value) => formatPercentage(value),
+  },
+  {
     key: 'tailWidth',
     label: 'Tail Width (30cm from tail)',
     min: 24,
@@ -105,15 +114,6 @@ const numericControls: NumericControl[] = [
     step: 0.05,
     description: '0 = soft 50/50 rails, 1 = sharp shortboard rails.',
     formatValue: (value) => value.toFixed(2),
-  },
-  {
-    key: 'noseTaperLength',
-    label: 'Nose Taper Length',
-    min: 0.02,
-    max: 0.14,
-    step: 0.005,
-    description: 'Fraction of board length that eases into the nose.',
-    formatValue: (value) => formatPercentage(value),
   },
   {
     key: 'finScale',
@@ -161,52 +161,52 @@ const presets: Array<{
   params: Partial<SurfboardParameters>
   notes: string
 }> = [
-  {
-    label: 'Performance Shortboard',
-    notes: 'Responsive everyday shortboard.',
-    params: {
-      length: 180,
-      maxWidth: 47,
-      noseWidth: 33,
-      tailWidth: 31,
-      thickness: 6,
-      rocker: 7.2,
-      railSharpness: 0.75,
-      tailShape: 'squash',
-      finSetup: 'thruster',
+    {
+      label: 'Performance Shortboard',
+      notes: 'Responsive everyday shortboard.',
+      params: {
+        length: 180,
+        maxWidth: 47,
+        noseWidth: 33,
+        tailWidth: 31,
+        thickness: 6,
+        rocker: 7.2,
+        railSharpness: 0.75,
+        tailShape: 'squash',
+        finSetup: 'thruster',
+      },
     },
-  },
-  {
-    label: 'Fish / Twin',
-    notes: 'Fast and skatey for smaller surf.',
-    params: {
-      length: 168,
-      maxWidth: 53,
-      noseWidth: 39,
-      tailWidth: 41,
-      thickness: 7,
-      rocker: 4.2,
-      railSharpness: 0.35,
-      tailShape: 'rounded',
-      finSetup: 'twin',
+    {
+      label: 'Fish / Twin',
+      notes: 'Fast and skatey for smaller surf.',
+      params: {
+        length: 168,
+        maxWidth: 53,
+        noseWidth: 39,
+        tailWidth: 41,
+        thickness: 7,
+        rocker: 4.2,
+        railSharpness: 0.35,
+        tailShape: 'rounded',
+        finSetup: 'twin',
+      },
     },
-  },
-  {
-    label: 'Mid-Length',
-    notes: 'Glide and trim with plenty of paddle power.',
-    params: {
-      length: 205,
-      maxWidth: 52,
-      noseWidth: 37,
-      tailWidth: 36,
-      thickness: 6.6,
-      rocker: 5.1,
-      railSharpness: 0.45,
-      tailShape: 'rounded',
-      finSetup: 'single',
+    {
+      label: 'Mid-Length',
+      notes: 'Glide and trim with plenty of paddle power.',
+      params: {
+        length: 205,
+        maxWidth: 52,
+        noseWidth: 37,
+        tailWidth: 36,
+        thickness: 6.6,
+        rocker: 5.1,
+        railSharpness: 0.45,
+        tailShape: 'rounded',
+        finSetup: 'single',
+      },
     },
-  },
-]
+  ]
 
 const App = () => {
   const [params, setParams] = useState<SurfboardParameters>({ ...defaultSurfboardParameters })
@@ -402,15 +402,15 @@ const App = () => {
                 <div className="appearance__colors">
                   {patternPalette
                     ? boardPatternDefinitions[params.appearance.pattern].colors.map(({ key, label }) => (
-                        <label key={key}>
-                          <span>{label}</span>
-                          <input
-                            type="color"
-                            value={patternPalette[key]}
-                            onChange={handlePatternColorChange(key)}
-                          />
-                        </label>
-                      ))
+                      <label key={key}>
+                        <span>{label}</span>
+                        <input
+                          type="color"
+                          value={patternPalette[key]}
+                          onChange={handlePatternColorChange(key)}
+                        />
+                      </label>
+                    ))
                     : null}
                 </div>
               </div>
