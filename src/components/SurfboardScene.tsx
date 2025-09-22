@@ -2,7 +2,7 @@ import { Suspense, useEffect, useMemo } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { ContactShadows, Environment, OrbitControls } from '@react-three/drei'
 import * as THREE from 'three'
-import { createSurfboardGeometry, ensurePatternColors } from '../lib/surfboard'
+import { createSurfboardGeometry, ensurePatternColors, sampleBottomHeightAt } from '../lib/surfboard'
 import type { BoardPattern, PatternColorConfig, SurfboardParameters } from '../lib/surfboard'
 
 const baseBoardMaterialProps: THREE.MeshPhysicalMaterialParameters = {
@@ -285,26 +285,23 @@ const createBoardMaterial = (appearance: SurfboardParameters['appearance']) => {
   return material
 }
 
-const finMaterial = new THREE.MeshStandardMaterial({
-  color: '#2c4059',
+const baseFinMaterialProps: THREE.MeshStandardMaterialParameters = {
   roughness: 0.35,
-})
+  metalness: 0.1,
+}
 
 const createFinGeometry = () => {
   const shape = new THREE.Shape()
   const halfBase = 0.5
 
   shape.moveTo(-halfBase, 0)
-  shape.bezierCurveTo(-halfBase * 0.6, -0.08, halfBase * 0.4, -0.12, halfBase, 0)
+  shape.bezierCurveTo(-halfBase * 0.6, 0, halfBase * 0.4, 0, halfBase, 0)
   shape.bezierCurveTo(halfBase * 0.7, -0.6, halfBase * 0.05, -1, 0, -1)
   shape.bezierCurveTo(-halfBase * 0.45, -0.82, -halfBase * 0.75, -0.32, -halfBase, 0)
 
   const geometry = new THREE.ExtrudeGeometry(shape, {
     depth: 1,
-    bevelEnabled: true,
-    bevelThickness: 0.04,
-    bevelSize: 0.04,
-    bevelSegments: 2,
+    bevelEnabled: false,
     steps: 24,
     curveSegments: 32,
   })
@@ -353,79 +350,90 @@ type FinDescriptor = {
 
 const buildFins = (params: SurfboardParameters): FinDescriptor[] => {
   const fins: FinDescriptor[] = []
-  const baseDepth = -params.thickness / 2 - 1
   const tailX = params.length / 2 - 14
-  const sideOffset = Math.max(params.maxWidth / 2 - 6, 8)
+  const halfWidth = params.maxWidth / 2
+  const primaryOffset = Math.min(halfWidth - 5, Math.max(halfWidth * 0.5, 7))
+  const secondaryOffset = Math.max(primaryOffset * 0.68, 5.5)
   const rad = THREE.MathUtils.degToRad
 
+  const clampFraction = (x: number) => THREE.MathUtils.clamp(x / params.length + 0.5, 0, 1)
+  const mountOffset = params.thickness * 0.02
+
+  const makePosition = (x: number, z: number) => {
+    const fraction = clampFraction(x)
+    const baseY = sampleBottomHeightAt(fraction, params) + mountOffset
+    return [x, baseY, z] as [number, number, number]
+  }
+
   const addFin = (
-    position: FinDescriptor['position'],
+    x: number,
+    z: number,
     rotation: FinDescriptor['rotation'],
     footprint: FinDescriptor['footprint'],
   ) => {
-    fins.push({ position, rotation, footprint })
+    fins.push({ position: makePosition(x, z), rotation, footprint })
   }
 
   switch (params.finSetup) {
     case 'single': {
-      addFin([tailX - 2, baseDepth, 0], [-rad(6), 0, 0], {
-        base: 19,
-        height: 22,
-        thickness: 1.8,
+      addFin(tailX - 2, 0, [-rad(6), 0, 0], {
+        base: 17,
+        height: 18.5,
+        thickness: 1.4,
       })
       break
     }
     case 'twin': {
-      addFin([tailX + 1, baseDepth, sideOffset], [-rad(6), rad(4), 0], {
-        base: 21,
-        height: 17,
-        thickness: 1.2,
+      addFin(tailX + 1, primaryOffset, [-rad(6), rad(4), 0], {
+        base: 17.5,
+        height: 14.5,
+        thickness: 0.9,
       })
-      addFin([tailX + 1, baseDepth, -sideOffset], [-rad(6), -rad(4), 0], {
-        base: 21,
-        height: 17,
-        thickness: 1.2,
+      addFin(tailX + 1, -primaryOffset, [-rad(6), -rad(4), 0], {
+        base: 17.5,
+        height: 14.5,
+        thickness: 0.9,
       })
       break
     }
     case 'quad': {
-      addFin([tailX + 2, baseDepth, sideOffset], [-rad(7), rad(4), 0], {
-        base: 20,
-        height: 16,
-        thickness: 1.1,
+      addFin(tailX + 2, primaryOffset, [-rad(7), rad(4), 0], {
+        base: 16.5,
+        height: 13,
+        thickness: 0.85,
       })
-      addFin([tailX + 2, baseDepth, -sideOffset], [-rad(7), -rad(4), 0], {
-        base: 20,
-        height: 16,
-        thickness: 1.1,
+      addFin(tailX + 2, -primaryOffset, [-rad(7), -rad(4), 0], {
+        base: 16.5,
+        height: 13,
+        thickness: 0.85,
       })
-      addFin([tailX - 3, baseDepth, sideOffset * 0.75], [-rad(5), rad(2), 0], {
-        base: 17,
-        height: 14,
-        thickness: 1,
+      addFin(tailX - 3, secondaryOffset, [-rad(5), rad(2), 0], {
+        base: 14,
+        height: 11.5,
+        thickness: 0.75,
       })
-      addFin([tailX - 3, baseDepth, -sideOffset * 0.75], [-rad(5), -rad(2), 0], {
-        base: 17,
-        height: 14,
-        thickness: 1,
+      addFin(tailX - 3, -secondaryOffset, [-rad(5), -rad(2), 0], {
+        base: 14,
+        height: 11.5,
+        thickness: 0.75,
       })
       break
     }
     default: {
-      addFin([tailX + 1.5, baseDepth, sideOffset], [-rad(6), rad(5), 0], {
-        base: 20,
-        height: 16,
-        thickness: 1.1,
+      addFin(tailX + 1.5, primaryOffset, [-rad(6), rad(5), 0], {
+        base: 16.5,
+        height: 13.5,
+        thickness: 0.85,
       })
-      addFin([tailX + 1.5, baseDepth, -sideOffset], [-rad(6), -rad(5), 0], {
-        base: 20,
-        height: 16,
-        thickness: 1.1,
+      addFin(tailX + 1.5, -primaryOffset, [-rad(6), -rad(5), 0], {
+        base: 16.5,
+        height: 13.5,
+        thickness: 0.85,
       })
-      addFin([tailX - 3, baseDepth, 0], [-rad(4), 0, 0], {
-        base: 18,
-        height: 15,
-        thickness: 1,
+      addFin(tailX - 3, 0, [-rad(4), 0, 0], {
+        base: 14.5,
+        height: 12,
+        thickness: 0.78,
       })
     }
   }
@@ -439,7 +447,14 @@ type FinsProps = {
 
 const Fins = ({ params }: FinsProps) => {
   const descriptors = useMemo(() => buildFins(params), [params])
-  const material = useMemo(() => finMaterial.clone(), [])
+  const material = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        ...baseFinMaterialProps,
+        color: new THREE.Color(params.finColor),
+      }),
+    [params.finColor],
+  )
   const geometry = useMemo(() => createFinGeometry(), [])
 
   useEffect(() => () => material.dispose(), [material])
@@ -457,7 +472,11 @@ const Fins = ({ params }: FinsProps) => {
             castShadow
             material={material}
             geometry={geometry}
-            scale={[footprint.base, footprint.height, footprint.thickness]}
+            scale={[
+              footprint.base * params.finScale,
+              footprint.height * params.finScale,
+              footprint.thickness * params.finScale,
+            ]}
           />
         )
       })}

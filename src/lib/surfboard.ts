@@ -113,6 +113,8 @@ export type SurfboardParameters = {
   tailShape: TailShape
   finSetup: FinSetup
   appearance: SurfboardAppearance
+  finColor: string
+  finScale: number
 }
 
 export const defaultSurfboardParameters: SurfboardParameters = {
@@ -127,6 +129,8 @@ export const defaultSurfboardParameters: SurfboardParameters = {
   tailShape: 'rounded',
   finSetup: 'thruster',
   appearance: { kind: 'solid', color: '#f5e0b8' },
+  finColor: '#2c4059',
+  finScale: 1,
 }
 
 const SEGMENTS_LENGTH = 80
@@ -223,6 +227,16 @@ const createCrossSectionPoint = (angle: number, lengthFraction: number, params: 
     horizontal: clamp(horizontal, -1, 1),
     vertical: clamp(vertical, -1, 1),
   }
+}
+
+const BOTTOM_NORMAL_ANGLE = (3 * Math.PI) / 2
+
+export const sampleBottomHeightAt = (fraction: number, params: SurfboardParameters) => {
+  const t = clamp(fraction, 0, 1)
+  const thickness = computeThicknessAt(t, params)
+  const rockerOffset = computeRockerOffsetAt(t, params)
+  const { vertical } = createCrossSectionPoint(BOTTOM_NORMAL_ANGLE, t, params)
+  return (thickness / 2) * vertical + rockerOffset
 }
 
 export const createSurfboardGeometry = (params: SurfboardParameters) => {

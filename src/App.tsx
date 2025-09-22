@@ -21,6 +21,7 @@ type NumericKey =
   | 'rocker'
   | 'railSharpness'
   | 'noseTaperLength'
+  | 'finScale'
 
 type NumericControl = {
   key: NumericKey
@@ -113,6 +114,15 @@ const numericControls: NumericControl[] = [
     step: 0.005,
     description: 'Fraction of board length that eases into the nose.',
     formatValue: (value) => formatPercentage(value),
+  },
+  {
+    key: 'finScale',
+    label: 'Fin Size',
+    min: 0.6,
+    max: 1.4,
+    step: 0.02,
+    description: 'Shrinks or enlarges the overall fin footprint.',
+    formatValue: (value) => `${(value * 100).toFixed(0)}%`,
   },
 ]
 
@@ -282,6 +292,11 @@ const App = () => {
     })
   }
 
+  const handleFinColorChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const color = event.currentTarget.value
+    setParams((previous) => ({ ...previous, finColor: color }))
+  }
+
   const applyPreset = (preset: (typeof presets)[number]) => () => {
     setParams((previous) => ({ ...previous, ...preset.params }))
   }
@@ -400,6 +415,15 @@ const App = () => {
                 </div>
               </div>
             )}
+          </section>
+          <section className="appearance">
+            <h3>Fin Finish</h3>
+            <div className="appearance__selector">
+              <label>
+                <span>Color</span>
+                <input type="color" value={params.finColor} onChange={handleFinColorChange} />
+              </label>
+            </div>
           </section>
           <section className="metrics">
             <h3>Quick Metrics</h3>
