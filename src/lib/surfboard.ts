@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-export type TailShape = 'rounded' | 'squash' | 'pin'
+export type TailShape = 'rounded' | 'squash' | 'pin' | 'fish'
 export type FinSetup = 'single' | 'twin' | 'thruster' | 'quad'
 
 export const boardPatternIds = ['fire', 'sunset', 'ocean', 'lightning', 'tropical', 'retro'] as const
@@ -125,12 +125,12 @@ export const defaultSurfboardParameters: SurfboardParameters = {
   thickness: 6.3,
   rocker: 6,
   railSharpness: 0.5,
-  noseTaperLength: 0.05,
+  noseTaperLength: 0.3,
   tailShape: 'rounded',
   finSetup: 'thruster',
   appearance: { kind: 'solid', color: '#f5e0b8' },
   finColor: '#2c4059',
-  finScale: 1,
+  finScale: 0.9,
 }
 
 const SEGMENTS_LENGTH = 80
@@ -161,6 +161,9 @@ const computeWidthAt = (t: number, params: SurfboardParameters) => {
   } else if (params.tailShape === 'pin') {
     const tailZone = weight((t - 0.45) / 0.55, 1.5)
     width *= 1 - 0.28 * tailZone
+  } else if (params.tailShape === 'fish') {
+    const tailZone = weight((t - 0.55) / 0.45, 2)
+    width *= 1 - 0.08 * tailZone
   }
 
   const noseTaper = edgeTaper(t, params.noseTaperLength, 1)
@@ -264,9 +267,27 @@ export const createSurfboardGeometry = (params: SurfboardParameters) => {
       const angle = (j / radialSegments) * 2 * Math.PI
       const { horizontal, vertical } = createCrossSectionPoint(angle, t, params)
       const y = (thickness / 2) * vertical + rockerOffset
-      const z = (width / 2) * horizontal
+      let xPos = x
+      let horizontalValue = horizontal
 
-      positions[vertexIndex] = x
+      if (params.tailShape === 'fish') {
+        const tailInfluence = clamp((t - 0.72) / 0.28, 0, 1)
+        if (tailInfluence > 0) {
+          const absH = Math.abs(horizontalValue)
+          const notchProfile = Math.pow(1 - clamp(absH / 0.9, 0, 1), 1.3)
+          const notchDepth = params.tailWidth * 0.35 * tailInfluence * notchProfile
+          xPos -= notchDepth
+
+          const pinch = clamp(tailInfluence * notchProfile * 0.75, 0, 0.8)
+          const edgeLift = tailInfluence * Math.pow(absH, 2.4) * 0.08
+          const adjustedAbs = clamp(absH * (1 - pinch) + edgeLift, 0, 1)
+          horizontalValue = Math.sign(horizontalValue) * adjustedAbs
+        }
+      }
+
+      const z = (width / 2) * horizontalValue
+
+      positions[vertexIndex] = xPos
       positions[vertexIndex + 1] = y
       positions[vertexIndex + 2] = z
       vertexIndex += 3

@@ -130,6 +130,7 @@ const tailShapes: Array<{ value: SurfboardParameters['tailShape']; label: string
   { value: 'rounded', label: 'Rounded' },
   { value: 'squash', label: 'Squash' },
   { value: 'pin', label: 'Pin' },
+  { value: 'fish', label: 'Fish / Swallow' },
 ]
 
 const finSetups: Array<{ value: SurfboardParameters['finSetup']; label: string }> = [
@@ -186,11 +187,11 @@ const presets: Array<{
         tailWidth: 41,
         thickness: 7,
         rocker: 4.2,
-        railSharpness: 0.35,
-        tailShape: 'rounded',
-        finSetup: 'twin',
-      },
+      railSharpness: 0.35,
+      tailShape: 'fish',
+      finSetup: 'twin',
     },
+  },
     {
       label: 'Mid-Length',
       notes: 'Glide and trim with plenty of paddle power.',

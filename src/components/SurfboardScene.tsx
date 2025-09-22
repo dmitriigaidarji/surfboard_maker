@@ -294,10 +294,12 @@ const createFinGeometry = () => {
   const shape = new THREE.Shape()
   const halfBase = 0.5
 
-  shape.moveTo(-halfBase, 0)
-  shape.bezierCurveTo(-halfBase * 0.6, 0, halfBase * 0.4, 0, halfBase, 0)
-  shape.bezierCurveTo(halfBase * 0.7, -0.6, halfBase * 0.05, -1, 0, -1)
-  shape.bezierCurveTo(-halfBase * 0.45, -0.82, -halfBase * 0.75, -0.32, -halfBase, 0)
+  shape.moveTo(-halfBase, 0);
+  shape.lineTo(halfBase, 0);
+  shape.bezierCurveTo(halfBase * 0.95, -0.1, halfBase * 0.7, -0.3, halfBase * 0.4, -0.8);
+  shape.bezierCurveTo(halfBase * 0.2, -1.1, 0, -1.2, -halfBase * 0.4, -0.8);
+  shape.bezierCurveTo(-halfBase * 0.7, -0.3, -halfBase * 0.95, -0.1, -halfBase, 0);
+  shape.closePath();
 
   const geometry = new THREE.ExtrudeGeometry(shape, {
     depth: 1,
@@ -350,10 +352,14 @@ type FinDescriptor = {
 
 const buildFins = (params: SurfboardParameters): FinDescriptor[] => {
   const fins: FinDescriptor[] = []
-  const tailX = params.length / 2 - 14
+  const tailX = params.length / 2
   const halfWidth = params.maxWidth / 2
-  const primaryOffset = Math.min(halfWidth - 5, Math.max(halfWidth * 0.5, 7))
-  const secondaryOffset = Math.max(primaryOffset * 0.68, 5.5)
+  const tailAnchor = tailX - Math.max(22, params.length * 0.15)
+  const sideLeadOffset = Math.max(3.2, params.length * 0.02)
+  const centerRearOffset = Math.max(5.5, params.length * 0.03)
+  const quadRearOffset = Math.max(3.8, params.length * 0.022)
+  const primaryOffset = Math.min(halfWidth - 4.5, Math.max(halfWidth * 0.45, 6.2))
+  const secondaryOffset = Math.max(primaryOffset * 0.6, 5.1)
   const rad = THREE.MathUtils.degToRad
 
   const clampFraction = (x: number) => THREE.MathUtils.clamp(x / params.length + 0.5, 0, 1)
@@ -376,7 +382,7 @@ const buildFins = (params: SurfboardParameters): FinDescriptor[] => {
 
   switch (params.finSetup) {
     case 'single': {
-      addFin(tailX - 2, 0, [-rad(6), 0, 0], {
+      addFin(tailAnchor - centerRearOffset * 0.4, 0, [0, 0, 0], {
         base: 17,
         height: 18.5,
         thickness: 1.4,
@@ -384,12 +390,12 @@ const buildFins = (params: SurfboardParameters): FinDescriptor[] => {
       break
     }
     case 'twin': {
-      addFin(tailX + 1, primaryOffset, [-rad(6), rad(4), 0], {
+      addFin(tailAnchor + sideLeadOffset, primaryOffset, [0, 0, 0], {
         base: 17.5,
         height: 14.5,
         thickness: 0.9,
       })
-      addFin(tailX + 1, -primaryOffset, [-rad(6), -rad(4), 0], {
+      addFin(tailAnchor + sideLeadOffset, -primaryOffset, [0, 0, 0], {
         base: 17.5,
         height: 14.5,
         thickness: 0.9,
@@ -397,22 +403,22 @@ const buildFins = (params: SurfboardParameters): FinDescriptor[] => {
       break
     }
     case 'quad': {
-      addFin(tailX + 2, primaryOffset, [-rad(7), rad(4), 0], {
+      addFin(tailAnchor + sideLeadOffset * 1.1, primaryOffset, [0, 0, 0], {
         base: 16.5,
         height: 13,
         thickness: 0.85,
       })
-      addFin(tailX + 2, -primaryOffset, [-rad(7), -rad(4), 0], {
+      addFin(tailAnchor + sideLeadOffset * 1.1, -primaryOffset, [0, 0, 0], {
         base: 16.5,
         height: 13,
         thickness: 0.85,
       })
-      addFin(tailX - 3, secondaryOffset, [-rad(5), rad(2), 0], {
+      addFin(tailAnchor - quadRearOffset, secondaryOffset, [0, 0, 0], {
         base: 14,
         height: 11.5,
         thickness: 0.75,
       })
-      addFin(tailX - 3, -secondaryOffset, [-rad(5), -rad(2), 0], {
+      addFin(tailAnchor - quadRearOffset, -secondaryOffset, [0, 0, 0], {
         base: 14,
         height: 11.5,
         thickness: 0.75,
@@ -420,17 +426,17 @@ const buildFins = (params: SurfboardParameters): FinDescriptor[] => {
       break
     }
     default: {
-      addFin(tailX + 1.5, primaryOffset, [-rad(6), rad(5), 0], {
+      addFin(tailAnchor + sideLeadOffset, primaryOffset, [0, 0, 0], {
         base: 16.5,
         height: 13.5,
         thickness: 0.85,
       })
-      addFin(tailX + 1.5, -primaryOffset, [-rad(6), -rad(5), 0], {
+      addFin(tailAnchor + sideLeadOffset, -primaryOffset, [0, 0, 0], {
         base: 16.5,
         height: 13.5,
         thickness: 0.85,
       })
-      addFin(tailX - 3, 0, [-rad(4), 0, 0], {
+      addFin(tailAnchor - centerRearOffset, 0, [0, 0, 0], {
         base: 14.5,
         height: 12,
         thickness: 0.78,
